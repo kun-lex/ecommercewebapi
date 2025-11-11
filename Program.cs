@@ -1,41 +1,57 @@
+using DotNetEnv;
+using Microsoft.EntityFrameworkCore;
+using EcommerceWebApi.Data;
+using StackExchange.Redis;
+
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+// ✅ Load environment variables
+Env.Load();
+
+// ✅ Configure PostgreSQL
+var postgresConnection = Environment.GetEnvironmentVariable("POSTGRES_CONNECTION");
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(postgresConnection));
+
+// ✅ Configure Redis
+var redisConnection = Environment.GetEnvironmentVariable("REDIS_CONNECTION")
+    ?? throw new InvalidOperationException("REDIS_CONNECTION not found in .env");
+
+builder.Services.AddSingleton<IConnectionMultiplexer>(sp =>
+    ConnectionMultiplexer.Connect(redisConnection));
+
+// ✅ Swagger / OpenAPI
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
+// ✅ Enable Swagger UI
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
+    app.UseSwagger();
+    app.UseSwaggerUI();
 }
 
+// ✅ Middleware
 app.UseHttpsRedirection();
 
-var summaries = new[]
-{
-    "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-};
+app.MapGet("/", () => "Hello from .NET 9 backend 🚀");
 
-app.MapGet("/weatherforecast", () =>
+// ✅ Example DB test endpoint
+app.MapGet("/db-check", (AppDbContext db) =>
 {
-    var forecast =  Enumerable.Range(1, 5).Select(index =>
-        new WeatherForecast
-        (
-            DateOnly.FromDateTime(DateTime.Now.AddDays(index)),
-            Random.Shared.Next(-20, 55),
-            summaries[Random.Shared.Next(summaries.Length)]
-        ))
-        .ToArray();
-    return forecast;
-})
-.WithName("GetWeatherForecast");
+    var users = db.Users.Count();
+    return Results.Ok(new { message = "DB Connected ✅", users });
+});
+
+// ✅ Example Redis test endpoint
+app.MapGet("/redis-check", (IConnectionMultiplexer redis) =>
+{
+    var db = redis.GetDatabase();
+    db.StringSet("ping", "pong");
+    var value = db.StringGet("ping");
+    return Results.Ok(new { message = "Redis Connected ✅", value });
+});
 
 app.Run();
-
-record WeatherForecast(DateOnly Date, int TemperatureC, string? Summary)
-{
-    public int TemperatureF => 32 + (int)(TemperatureC / 0.5556);
-}
