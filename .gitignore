@@ -1,0 +1,62 @@
+# Build results
+bin/
+obj/
+out/
+Debug/
+Release/
+
+# User-specific files
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+
+# VS Code settings (optional to ignore workspace)
+.vscode/
+.idea/
+
+# Logs
+*.log
+logs/
+nohup.out
+
+# Environment & secrets
+.env
+.env.*
+!env.example
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Entity Framework migrations backups
+MigrationsBackup/
+*.mdf
+*.ldf
+
+# Test results
+TestResults/
+*.coverage
+*.coveragexml
+*.testsettings
+*.trx
+
+# Temporary files
+*.tmp
+*.temp
+*.bak
+*.swp
+*.swo
+
+# Node modules (if you use any frontend tooling or scripts)
+node_modules/
+
+# Redis / cache dumps
+dump.rdb
+*.rdb
+*.aof
+
+# Docker
+docker-compose.override.yml
+*.pid
+*.seed
